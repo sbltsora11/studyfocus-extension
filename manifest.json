@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "Ẩn ưu đãi StudyFocus",
+  "version": "1.2.1",
+  "description": "Danh sách việc cần làm, âm thanh máy bay và ẩn ưu đãi trên StudyFocus.",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://studyfoc.us/*"
+      ],
+      "js": [
+        "content.js",
+        "airplane.js",
+        "tasks.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  }
+}

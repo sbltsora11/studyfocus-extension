@@ -23,7 +23,7 @@ Sau khi cập nhật extension, nhấn nút tải lại trên trang quản lý t
 1. Tải extension như trên. Mở `chrome://extensions` và sao chép ID của extension.
 2. Trong Google Cloud, chọn một dự án và bật [Google Tasks API](https://console.cloud.google.com/apis/library/tasks.googleapis.com). Trong Google Auth Platform, cấu hình màn hình cấp quyền và thêm phạm vi `https://www.googleapis.com/auth/tasks` trong **Data Access**. Nếu ứng dụng External đang ở chế độ Testing, thêm tài khoản Google dùng để thử vào danh sách **Test users**.
 3. Trong **Clients**, tạo OAuth Client loại **Chrome Extension** với ID ở bước 1. Thay `YOUR_CLIENT_ID.apps.googleusercontent.com` trong `manifest.json` bằng Client ID vừa tạo. [Hướng dẫn OAuth cho Chrome Extension](https://developer.chrome.com/docs/extensions/how-to/integrate/oauth)
-4. Tải lại extension và trang Pomodoro. Trong bảng **Việc hôm nay**, chọn **Google Tasks**, bấm **Liên kết Google** rồi cấp quyền.
+4. Tải lại extension và trang Pomodoro. Trong bảng **Việc hôm nay**, bấm **Sign in with Google** rồi cấp quyền. Sau khi liên kết, mở danh sách từ nút **Google Tasks**.
 
 Extension sử dụng danh sách mặc định của tài khoản Google. Bảng hiển thị các việc chưa xong có hạn hôm nay, đã quá hạn hoặc chưa đặt hạn, cùng các việc đã hoàn thành hôm nay. Có thể thêm việc, đổi trạng thái hoàn thành và xóa trực tiếp trên Google Tasks. Việc mới có hạn hôm nay. Bấm **Làm mới** để lấy thay đổi từ Google.
 

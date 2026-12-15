@@ -6,9 +6,11 @@
   let lastSample = Date.now();
   let lastDay = day();
   const googleTimeKey = `${key}-google-time`;
+  const googleLinkKey = 'googleTasksListId';
   let source = 'local';
   let googleTasks = [];
   let googleListId = null;
+  let googleLinked = false;
   let googleSelected = null;
   let googleBusy = false;
   let googleError = '';
@@ -50,10 +52,6 @@
     googleError = '';
     render();
     try {
-      if (action === 'load' || action === 'connect') {
-        const { [googleTimeKey]: saved } = await chrome.storage.local.get(googleTimeKey);
-        googleTimes = saved?.date === lastDay ? saved.times : {};
-      }
       const result = await chrome.runtime.sendMessage({
         type: 'googleTasks', action, listId: googleListId, ...fields,
       });
@@ -65,6 +63,10 @@
           googleSelected = null;
         }
         throw new Error(result?.error);
+      }
+      if (action === 'load' || action === 'connect') {
+        const { [googleTimeKey]: saved } = await chrome.storage.local.get(googleTimeKey);
+        googleTimes = saved?.date === lastDay ? saved.times : {};
       }
       googleNeedsAuth = false;
       apply(result.data);
@@ -78,18 +80,21 @@
   function setGoogleList(data) {
     if (googleListId !== data.listId) googleSelected = null;
     googleListId = data.listId || null;
+    googleLinked = !!googleListId;
     googleTasks = data.tasks || [];
     if (!visibleTasks().some(t => t.id === googleSelected && !t.done)) googleSelected = null;
   }
-  function switchSource(next) {
-    if (next === source || googleBusy) return;
-    sample();
-    const input = panel.querySelector('#sf-task-input');
-    drafts[source] = input.value;
-    source = next;
-    lastTimer = null;
-    input.value = drafts[source];
-    if (source === 'google') googleRequest('load', {}, setGoogleList);
+  function switchSource(next, action) {
+    if (googleBusy) return;
+    if (next !== source) {
+      sample();
+      const input = panel.querySelector('#sf-task-input');
+      drafts[source] = input.value;
+      source = next;
+      lastTimer = null;
+      input.value = drafts[source];
+    }
+    if (action) googleRequest(action, {}, setGoogleList);
     else render();
   }
   function timerValue() {
@@ -215,11 +220,13 @@
   function renderGoogleControls(isGoogle) {
     const local = panel.querySelector('#sf-local-mode');
     const google = panel.querySelector('#sf-google-mode');
+    const signIn = panel.querySelector('#sf-google-sign-in');
     local.setAttribute('aria-pressed', String(!isGoogle));
     google.setAttribute('aria-pressed', String(isGoogle));
-    local.disabled = google.disabled = googleBusy;
+    google.hidden = !googleLinked || googleNeedsAuth;
+    signIn.hidden = !google.hidden;
+    local.disabled = google.disabled = signIn.disabled = googleBusy;
     panel.querySelector('#sf-google-controls').hidden = !isGoogle;
-    panel.querySelector('#sf-google-connect').hidden = !!googleListId;
     panel.querySelector('#sf-google-refresh').hidden = !googleListId;
     panel.querySelector('#sf-google-disconnect').hidden = !googleListId && !googleNeedsAuth;
     panel.querySelectorAll('#sf-google-controls button').forEach(button => { button.disabled = googleBusy; });
@@ -248,14 +255,15 @@
       #sf-tasks-panel *{box-sizing:border-box} #sf-tasks-panel h2{font-size:17px;font-weight:700;margin:0 0 4px} #sf-tasks-panel .sf-sub{font-size:12px;opacity:.75;margin:0 0 14px} #sf-task-list{overflow:auto;min-height:0} .sf-empty{font-size:13px;opacity:.75;line-height:1.5} .sf-task{display:flex;align-items:center;gap:8px;border-radius:10px;padding:6px;margin:4px 0;background:rgba(255,255,255,.07)} .sf-task.sf-selected{background:rgba(255,255,255,.24);outline:1px solid rgba(255,255,255,.55)} .sf-task input{accent-color:#fff;flex:none} .sf-choose{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1;text-align:left;background:none;border:0;color:white;cursor:pointer;padding:2px} .sf-name{overflow-wrap:anywhere} .sf-choose small{opacity:.7;font-size:11px} .sf-done .sf-name{text-decoration:line-through;opacity:.6} .sf-delete{color:white;background:none;border:0;font-size:20px;cursor:pointer;padding:0 4px} #sf-task-form{display:flex;gap:6px;margin-top:12px} #sf-task-input{min-width:0;flex:1;border:1px solid rgba(255,255,255,.3);border-radius:8px;background:rgba(0,0,0,.2);color:#fff;padding:8px;font:inherit} #sf-task-input::placeholder{color:rgba(255,255,255,.7)} #sf-task-form button{border:0;border-radius:8px;padding:0 11px;background:white;color:#263238;font-size:20px;cursor:pointer} #sf-task-status{font-size:11px;line-height:1.4;opacity:.75;margin:10px 0 0}
       @media(max-width:900px){#sf-tasks-panel{top:auto;bottom:75px;right:12px;width:230px;max-height:34vh;padding:12px}} @media(max-width:550px){#sf-tasks-panel{position:relative;top:auto;bottom:auto;right:auto;margin:20px auto 80px;width:calc(100% - 32px);max-height:300px}}
       #sf-tasks-panel [hidden]{display:none} #sf-task-sources,#sf-google-controls{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0} #sf-task-sources button,#sf-google-controls button{border:1px solid rgba(255,255,255,.45);border-radius:8px;background:transparent;color:white;padding:4px 7px;font:12px system-ui,sans-serif;cursor:pointer} #sf-task-sources button[aria-pressed="true"]{background:white;color:#263238} #sf-google-feedback{margin:3px 0;font-size:12px;line-height:1.4}
+      #sf-task-sources #sf-google-sign-in{padding:0;border:0;border-radius:4px} #sf-google-sign-in img{display:block;width:180px;max-width:100%;height:auto;pointer-events:none} #sf-google-sign-in:disabled{opacity:.65}
       @media (max-height:670px) and (min-width:551px){#sf-tasks-panel{max-height:50vh}}
     </style><h2>Việc hôm nay</h2>
       <div id="sf-task-sources" role="group" aria-label="Nguồn công việc">
         <button type="button" id="sf-local-mode">Trên trình duyệt</button>
-        <button type="button" id="sf-google-mode">Google Tasks</button>
+        <button type="button" id="sf-google-mode" hidden>Google Tasks</button>
+        <button type="button" id="sf-google-sign-in"><img width="180" height="40" alt="Sign in with Google"></button>
       </div>
       <div id="sf-google-controls" hidden>
-        <button type="button" id="sf-google-connect">Liên kết Google</button>
         <button type="button" id="sf-google-refresh">Làm mới</button>
         <button type="button" id="sf-google-disconnect">Hủy liên kết</button>
       </div>
@@ -265,9 +273,10 @@
       <p id="sf-task-status"></p>`;
     root.append(panel);
     document.body.append(panelHost);
+    panel.querySelector('#sf-google-sign-in img').src = chrome.runtime.getURL('icons/google-sign-in.png');
     panel.querySelector('#sf-local-mode').addEventListener('click', () => switchSource('local'));
-    panel.querySelector('#sf-google-mode').addEventListener('click', () => switchSource('google'));
-    panel.querySelector('#sf-google-connect').addEventListener('click', () => googleRequest('connect', {}, setGoogleList));
+    panel.querySelector('#sf-google-mode').addEventListener('click', () => switchSource('google', 'load'));
+    panel.querySelector('#sf-google-sign-in').addEventListener('click', () => switchSource('google', 'connect'));
     panel.querySelector('#sf-google-refresh').addEventListener('click', () => googleRequest('load', {}, setGoogleList));
     panel.querySelector('#sf-google-disconnect').addEventListener('click', () => {
       sample();
@@ -291,6 +300,12 @@
       input.value = ''; drafts.local = ''; save(); render(); input.focus();
     });
     render();
+    chrome.storage.local.get(googleLinkKey).then(stored => {
+      if (source === 'local' && !googleBusy) {
+        googleLinked = !!stored[googleLinkKey];
+        render();
+      }
+    }).catch(() => {});
   }
   new MutationObserver(mount).observe(document, { childList: true, subtree: true });
   mount();

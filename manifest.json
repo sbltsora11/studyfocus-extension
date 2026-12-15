@@ -1,8 +1,17 @@
 {
   "manifest_version": 3,
   "name": "Ẩn ưu đãi StudyFocus",
-  "version": "1.2.1",
-  "description": "Danh sách việc cần làm, âm thanh máy bay và ẩn ưu đãi trên StudyFocus.",
+  "version": "1.3.0",
+  "description": "Danh sách việc cần làm, Google Tasks, âm thanh máy bay và ẩn ưu đãi trên StudyFocus.",
+  "permissions": ["identity", "storage"],
+  "host_permissions": ["https://tasks.googleapis.com/*"],
+  "background": {
+    "service_worker": "google-tasks.js"
+  },
+  "oauth2": {
+    "client_id": "YOUR_CLIENT_ID.apps.googleusercontent.com",
+    "scopes": ["https://www.googleapis.com/auth/tasks"]
+  },
   "content_scripts": [
     {
       "matches": [
